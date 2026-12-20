@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Staff Engineer Prep Tracker</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --panel: #ffffff; --panel-2: #f0f3f9; --text: #141a26; --muted: #66708a;
+    --border: #e3e7ef; --brand: #4f46e5; --brand-2: #7c3aed;
+    --todo: #94a3b8; --prog: #f59e0b; --done: #10b981;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.06);
+  }
+  [data-theme="dark"] {
+    --bg: #0d1117; --panel: #161b22; --panel-2: #1c2330; --text: #e6edf3; --muted: #8b95a7;
+    --border: #262e3b; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); transition: background .2s, color .2s; }
+  .app { display: grid; grid-template-columns: 300px 1fr; min-height: 100vh; }
+
+  /* Sidebar */
+  aside { background: var(--panel); border-right: 1px solid var(--border); padding: 28px 22px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; }
+  .logo { width: 38px; height: 38px; border-radius: 10px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); display: grid; place-items: center; color: #fff; font-weight: 700; }
+  .brand h1 { font-size: 16px; margin: 0; }
+  .brand p { font-size: 12px; margin: 2px 0 0; color: var(--muted); }
+
+  .ring-wrap { display: grid; place-items: center; margin: 8px 0 20px; position: relative; }
+  .ring-label { position: absolute; text-align: center; }
+  .ring-label b { font-size: 30px; display: block; }
+  .ring-label span { font-size: 12px; color: var(--muted); }
+  circle.track { stroke: var(--panel-2); }
+  circle.value { stroke: url(#grad); transition: stroke-dashoffset .6s ease; stroke-linecap: round; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 22px; }
+  .stat { background: var(--panel-2); border-radius: 10px; padding: 10px 8px; text-align: center; }
+  .stat b { display: block; font-size: 18px; }
+  .stat span { font-size: 11px; color: var(--muted); }
+  .stat.done b { color: var(--done); } .stat.prog b { color: var(--prog); } .stat.todo b { color: var(--todo); }
+
+  .nav-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 8px; }
+  .nav { list-style: none; padding: 0; margin: 0 0 20px; }
+  .nav li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+  .nav li:hover { background: var(--panel-2); }
+  .nav .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .nav .mini { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .nav .check { color: var(--done); font-weight: 700; }
+
+  .side-actions { display: flex; gap: 8px; }
+  .btn { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 12px; cursor: pointer; }
+  .btn:hover { background: var(--panel-2); }
+  .btn.danger { color: #ef4444; }
+
+  /* Main */
+  main { padding: 28px 36px 60px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 24px; }
+  .search { flex: 1; min-width: 220px; position: relative; }
+  .search input { width: 100%; padding: 10px 14px 10px 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-size: 14px; outline: none; }
+  .search input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
+  .search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .seg { display: flex; background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 3px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); padding: 7px 12px; border-radius: 7px; cursor: pointer; font-size: 13px; }
+  .seg button.active { background: var(--brand); color: #fff; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+  .card-head { padding: 16px 18px 12px; border-top: 4px solid var(--accent); }
+  .card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .day-badge { font-size: 11px; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); padding: 3px 9px; border-radius: 999px; letter-spacing: .04em; }
+  .card-head h2 { font-size: 16px; margin: 10px 0 10px; }
+  .pbar { height: 6px; background: var(--panel-2); border-radius: 999px; overflow: hidden; }
+  .pbar div { height: 100%; background: var(--accent); border-radius: 999px; transition: width .4s; }
+  .pmeta { font-size: 12px; color: var(--muted); }
+
+  .topics { padding: 4px 10px 12px; }
+  .topic { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: start; padding: 9px 8px; border-radius: 10px; }
+  .topic:hover { background: var(--panel-2); }
+  .tick { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--todo); cursor: pointer; display: grid; place-items: center; margin-top: 1px; transition: all .15s; }
+  .tick.progress { border-color: var(--prog); background: color-mix(in srgb, var(--prog) 18%, transparent); }
+  .tick.progress::after { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--prog); }
+  .tick.done { border-color: var(--done); background: var(--done); }
+  .tick.done::after { content: "✓"; color: #fff; font-size: 13px; font-weight: 700; }
+  .tname { font-size: 14px; line-height: 1.4; }
+  .topic.done .tname { color: var(--muted); text-decoration: line-through; }
+  .note { margin-top: 6px; width: 100%; font: inherit; font-size: 12px; color: var(--text); background: var(--panel); border: 1px dashed var(--border); border-radius: 8px; padding: 6px 8px; resize: vertical; min-height: 32px; display: none; }
+  .topic.show-note .note { display: block; }
+  .pill { font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; cursor: pointer; user-select: none; white-space: nowrap; border: 0; }
+  .pill.todo { background: color-mix(in srgb, var(--todo) 18%, transparent); color: var(--muted); }
+  .pill.progress { background: color-mix(in srgb, var(--prog) 20%, transparent); color: #b45309; }
+  .pill.done { background: color-mix(in srgb, var(--done) 20%, transparent); color: #047857; }
+  [data-theme="dark"] .pill.progress { color: #fbbf24; } [data-theme="dark"] .pill.done { color: #34d399; }
+  .actions { display: flex; gap: 6px; align-items: center; }
+  .note-btn { background: none; border: 0; cursor: pointer; color: var(--muted); font-size: 13px; padding: 2px 4px; border-radius: 6px; }
+  .note-btn.has { color: var(--brand); }
+  .empty { text-align: center; color: var(--muted); padding: 60px 0; grid-column: 1 / -1; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: -12px; margin-bottom: 18px; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+    main { padding: 20px 16px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="logo">SE</div>
+      <div><h1>Staff Engineer Prep</h1><p>GDF Platform · 10-day plan</p></div>
+    </div>
+
+    <div class="ring-wrap">
+      <svg width="170" height="170" viewBox="0 0 170 170">
+        <defs><linearGradient id="grad" x1="0" x2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset="1" stop-color="#10b981"/></linearGradient></defs>
+        <circle class="track" cx="85" cy="85" r="72" fill="none" stroke-width="14"/>
+        <circle class="value" id="ring" cx="85" cy="85" r="72" fill="none" stroke-width="14" transform="rotate(-90 85 85)"/>
+      </svg>
+      <div class="ring-label"><b id="pct">0%</b><span>complete</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat done"><b id="cDone">0</b><span>Done</span></div>
+      <div class="stat prog"><b id="cProg">0</b><span>In progress</span></div>
+      <div class="stat todo"><b id="cTodo">0</b><span>To do</span></div>
+    </div>
+
+    <p class="nav-title">Days</p>
+    <ul class="nav" id="nav"></ul>
+
+    <div class="side-actions">
+      <button class="btn" id="theme">🌙 Dark</button>
+      <button class="btn danger" id="reset">Reset</button>
+    </div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="Search topics…">
+      </div>
+      <div class="seg" id="filters"></div>
+    </div>
+    <p class="hint">Click the box or status pill to cycle: To do → In progress → Done. Use ✎ to add notes.</p>
+    <div class="grid" id="days"></div>
+  </main>
+</div>
+
+<script>
+const PLAN = [
+  { day: 1, color: "#4f46e5", title: "System design fundamentals + OE", topics: [
+    "Framework: clarify > estimate > API > HLD > deep-dive > failures > SLOs > trade-offs",
+    "Capacity estimation (QPS, bandwidth, storage, partitions)",
+    "Core concepts: partitioning, replication, idempotency, retries, DLQ, backpressure",
+    "Design #1: Event-driven data ingestion platform (Kafka > Spark > lake)" ]},
+  { day: 2, color: "#6366f1", title: "System design (platform)", topics: [
+    "Design #2: Multi-tenant job scheduler / workflow orchestrator",
+    "Design #3: API gateway + rate limiter",
+    "Practice answering out loud in 45 min and note gaps" ]},
+  { day: 3, color: "#f97316", title: "Spark and Kafka", topics: [
+    "Spark internals: DAG, stages, shuffles, partitioning",
+    "Spark tuning: skew, broadcast joins, caching, memory, small files",
+    "Kafka: partitions, consumer groups, offsets, lag",
+    "Delivery semantics and exactly-once",
+    "Drill: Spark job 20 min > 3 hrs, how to debug" ]},
+  { day: 4, color: "#0ea5e9", title: "LLD and coding (Java/Python)", topics: [
+    "SOLID + Strategy, Factory, Observer, Builder",
+    "LLD: rate limiter, LRU cache",
+    "LLD: pub/sub, job scheduler",
+    "2 DSA medium problems" ]},
+  { day: 5, color: "#06b6d4", title: "DSA + concurrency", topics: [
+    "Sliding window, hashmap, heap problems",
+    "Graph / BFS / intervals problems",
+    "Java concurrency: ExecutorService, CompletableFuture, locks",
+    "Thread-safe collections, deadlocks" ]},
+  { day: 6, color: "#ef4444", title: "Reliability and cloud-native", topics: [
+    "SLI / SLO / SLA, error budgets",
+    "Tracing, logging, metrics, alerting",
+    "Incident response, blameless post-mortems, capacity planning",
+    "Circuit breaker, bulkhead, timeouts",
+    "Kubernetes: deployments, HPA, probes, limits, rollouts, CI/CD",
+    "Design #4: Observability pipeline" ]},
+  { day: 7, color: "#a855f7", title: "AI / agentic / GenAI", topics: [
+    "Embeddings, cosine similarity, vector search",
+    "RAG: chunking, retrieval, reranking, evaluation",
+    "Agents: tool-calling loop, planning, guardrails, failure handling",
+    "MLOps: feature store, drift, retraining",
+    "Design #5: RAG service / agent platform",
+    "Build a tiny RAG or agent demo" ]},
+  { day: 8, color: "#ec4899", title: "Security + behavioral stories", topics: [
+    "AuthN/AuthZ: OAuth2, JWT, mTLS, RBAC",
+    "Secrets, PII, data protection, secure API design",
+    "STAR: cross-team design decision",
+    "STAR: production incident + post-mortem",
+    "STAR: trade-off under ambiguity",
+    "STAR: reliability / cost win with numbers",
+    "STAR: mentoring / raising the bar",
+    "STAR: 0-to-1 build" ]},
+  { day: 9, color: "#eab308", title: "Full mock day", topics: [
+    "Mock 1: System design (60 min)",
+    "Mock 2: LLD or coding (60 min)",
+    "Mock 3: Behavioral / hiring manager (45 min)",
+    "Review gaps and list weak areas" ]},
+  { day: 10, color: "#10b981", title: "Polish + rest", topics: [
+    "Fix weak areas from Day 9",
+    "Map stories to each JD bullet",
+    "Prepare questions to ask the team",
+    "Light revision and early sleep" ]}
+];
+
+const KEY = "prepStatus.v1", NOTES = "prepNotes.v1", THEME = "prepTheme";
+const LABEL = { todo: "To do", progress: "In progress", done: "Done" };
+const NEXT = { todo: "progress", progress: "done", done: "todo" };
+let state = JSON.parse(localStorage.getItem(KEY) || "{}");
+let notes = JSON.parse(localStorage.getItem(NOTES) || "{}");
+let filter = "all", query = "";
+const openNotes = new Set();
+const id = (d, i) => `d${d}-t${i}`;
+const save = () => { localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(NOTES, JSON.stringify(notes)); };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function cycle(key) { state[key] = NEXT[state[key] || "todo"]; save(); render(); }
+
+function render() {
+  const root = document.getElementById("days"), nav = document.getElementById("nav");
+  root.innerHTML = ""; nav.innerHTML = "";
+  let done = 0, prog = 0, total = 0, shown = 0;
+
+  PLAN.forEach(day => {
+    let dDone = 0;
+    day.topics.forEach((_, i) => {
+      const s = state[id(day.day, i)] || "todo";
+      total++; if (s === "done") { done++; dDone++; } else if (s === "progress") prog++;
+    });
+    const dPct = Math.round(dDone / day.topics.length * 100);
+
+    const li = el("li");
+    const dot = el("span", "dot"); dot.style.background = day.color;
+    li.append(dot, el("span", null, `Day ${day.day} · ${day.title}`));
+    li.append(dPct === 100 ? el("span", "mini check", "✓") : el("span", "mini", `${dPct}%`));
+    li.onclick = () => document.getElementById(`day-${day.day}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    nav.appendChild(li);
+
+    const list = el("div", "topics");
+    day.topics.forEach((name, i) => {
+      const key = id(day.day, i), s = state[key] || "todo";
+      if (filter !== "all" && s !== filter) return;
+      if (query && !name.toLowerCase().includes(query) && !day.title.toLowerCase().includes(query)) return;
+
+      const row = el("div", `topic ${s}${openNotes.has(key) ? " show-note" : ""}`);
+      const tick = el("div", `tick ${s}`); tick.title = "Change status"; tick.onclick = () => cycle(key);
+      const body = el("div");
+      body.append(el("div", "tname", name));
+      const ta = el("textarea", "note"); ta.placeholder = "Notes, links, weak spots…"; ta.value = notes[key] || "";
+      ta.oninput = () => { notes[key] = ta.value; save(); };
+      body.append(ta);
+      const acts = el("div", "actions");
+      const nb = el("button", `note-btn${notes[key] ? " has" : ""}`, "✎"); nb.title = "Notes";
+      nb.onclick = () => { openNotes.has(key) ? openNotes.delete(key) : openNotes.add(key); render(); };
+      const pill = el("button", `pill ${s}`, LABEL[s]); pill.onclick = () => cycle(key);
+      acts.append(nb, pill);
+      row.append(tick, body, acts);
+      list.appendChild(row);
+    });
+    if (!list.children.length) return;
+    shown++;
+
+    const card = el("section", "card"); card.id = `day-${day.day}`; card.style.setProperty("--accent", day.color);
+    const head = el("div", "card-head");
+    const top = el("div", "card-top");
+    top.append(el("span", "day-badge", `DAY ${day.day}`), el("span", "pmeta", `${dDone}/${day.topics.length} done`));
+    const bar = el("div", "pbar"); const fill = el("div"); fill.style.width = dPct + "%"; bar.appendChild(fill);
+    head.append(top, el("h2", null, day.title), bar);
+    card.append(head, list);
+    root.appendChild(card);
+  });
+
+  if (!shown) root.appendChild(el("div", "empty", "No topics match your filter."));
+
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const ring = document.getElementById("ring"), C = 2 * Math.PI * 72;
+  ring.style.strokeDasharray = C; ring.style.strokeDashoffset = C * (1 - pct / 100);
+  document.getElementById("pct").textContent = pct + "%";
+  document.getElementById("cDone").textContent = done;
+  document.getElementById("cProg").textContent = prog;
+  document.getElementById("cTodo").textContent = total - done - prog;
+}
+
+const filters = document.getElementById("filters");
+[["all", "All"], ...Object.entries(LABEL)].forEach(([v, t]) => {
+  const b = el("button", v === filter ? "active" : "", t);
+  b.onclick = () => { filter = v; [...filters.children].forEach(c => c.classList.toggle("active", c === b)); render(); };
+  filters.appendChild(b);
+});
+
+document.getElementById("q").oninput = e => { query = e.target.value.trim().toLowerCase(); render(); };
+
+const themeBtn = document.getElementById("theme");
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  themeBtn.textContent = t === "dark" ? "☀️ Light" : "🌙 Dark";
+  localStorage.setItem(THEME, t);
+}
+themeBtn.onclick = () => applyTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+applyTheme(localStorage.getItem(THEME) || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+document.getElementById("reset").onclick = () => {
+  if (confirm("Reset all progress and notes?")) { state = {}; notes = {}; save(); render(); }
+};
+
+render();
+</script>
+</body>
+</html>
